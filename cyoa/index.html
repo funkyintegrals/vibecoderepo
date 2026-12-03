@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090c14">
-  <title>CYOA — Event Map</title>
+  <title>CYOA — Story Map Editor</title>
   <style>
     :root{color-scheme:dark;--bg:#090c14;--panel:#111827;--panel2:#182235;--line:#2b3850;--text:#f4f6fb;--muted:#9aa8bf;--lime:#c4fa79;--purple:#a78bfa}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#29205255,transparent 38rem),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-width:320px}
@@ -15,8 +15,27 @@
     .board-wrap{max-width:1600px;margin:auto;border:1px solid #ffffff1a;border-radius:14px;overflow:auto;background-color:#0d1421;background-image:radial-gradient(#8190aa42 1px,transparent 1px);background-size:22px 22px;box-shadow:0 20px 70px #0005}
     #board{position:relative;width:1800px;height:1200px;min-width:100%;}.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.wire{fill:none;stroke:#8e9bb5;stroke-width:2.2;opacity:.8}.wire-dot{fill:var(--lime)}
     .node{position:absolute;width:290px;background:#111b2b;border:1px solid #35435d;border-radius:12px;box-shadow:0 12px 32px #0006;overflow:visible}.node.selected{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime),0 12px 32px #0007}.node-head{display:flex;align-items:center;gap:8px;padding:10px 11px;background:#1a2940;border-radius:11px 11px 0 0;cursor:grab;user-select:none}.node-head:active{cursor:grabbing}.node-number{font-size:11px;color:var(--lime);font-weight:800}.node-title{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.node-body{padding:11px;display:grid;gap:9px}.field{display:grid;gap:4px}.field label,.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:#91a0b8;font-weight:750}.field input,.field textarea,.outcome input,.outcome select{width:100%;border:1px solid #34435b;background:#0b1320;color:var(--text);border-radius:7px;padding:7px 8px;outline:none}.field input:focus,.field textarea:focus,.outcome input:focus,.outcome select:focus{border-color:var(--purple)}.field textarea{resize:vertical;min-height:54px}.outcomes{display:grid;gap:7px}.variables{display:grid;gap:7px}.variable{display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center;padding:7px;background:#0c1523;border:1px solid #29374d;border-radius:8px}.variable input{width:100%;min-width:0;border:1px solid #34435b;background:#0b1320;color:var(--text);border-radius:7px;padding:6px;font-size:11px}.variable .remove{border:0;background:transparent;color:#f59a9a;padding:4px;font-size:16px}.effects{grid-column:1/-1;display:grid;gap:5px;margin-top:5px}.effect{display:grid;grid-template-columns:1fr 76px 65px auto;gap:5px}.effect input,.effect select{width:100%;min-width:0;border:1px solid #34435b;background:#0b1320;color:var(--text);border-radius:7px;padding:6px;font-size:11px}.effect .remove{border:0;background:transparent;color:#f59a9a;padding:4px;font-size:16px}.add-effect{justify-self:start;border:1px dashed #51617a;color:#cbd5e1;background:transparent;border-radius:7px;padding:4px 7px;font-size:10px}.outcome{display:grid;grid-template-columns:1fr 1fr auto;gap:5px;align-items:center;padding:7px;background:#0c1523;border:1px solid #29374d;border-radius:8px}.outcome input,.outcome select{font-size:11px;padding:6px;min-width:0}.outcome .remove{border:0;background:transparent;color:#f59a9a;padding:4px;font-size:16px}.node-foot{display:flex;justify-content:space-between;align-items:center;padding-top:2px}.incoming{color:#8493ab;font-size:10px}.empty-target{color:#f6c77b}.add-outcome{justify-self:start;border:1px dashed #51617a;color:#cbd5e1;background:transparent;border-radius:7px;padding:5px 8px;font-size:11px}.delete-node{border:0;background:transparent;color:#f59a9a;font-size:11px;padding:5px}
+    .editor-layout{max-width:2200px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:16px;align-items:start}
+    .board-wrap{max-width:none;min-width:0;height:calc(100vh - 190px);min-height:680px}
+    #board{width:2800px;height:1900px;min-width:100%}
+    .board-wrap .node{width:250px;cursor:pointer}
+    .board-wrap .node-body{display:none}
+    .board-wrap .node-head{border-radius:11px;min-height:58px;padding:14px}
+    .board-wrap .node-title{font-size:14px}
+    .inspector{position:sticky;top:84px;max-height:calc(100vh - 104px);min-height:500px;overflow:auto;background:#111827;border:1px solid #ffffff1a;border-radius:14px;padding:16px;box-shadow:0 20px 70px #0005}
+    .inspector h2{font-size:17px;margin:0 0 4px;letter-spacing:-.02em}
+    .inspector .subtle{font-size:12px;color:var(--muted);margin:0 0 15px}
+    .inspector .node{position:static;width:100%;border:0;box-shadow:none;background:transparent;overflow:visible}
+    .inspector .node-head{display:none}
+    .inspector .node-body{padding:0;gap:13px}
+    .inspector .field textarea{min-height:110px}
+    .inspector .section-label{margin-top:5px}
+    .inspector-empty{display:grid;place-items:center;min-height:430px;text-align:center;color:var(--muted);padding:24px}
+    .inspector-empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:7px}
     .empty{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;color:var(--muted);width:320px;pointer-events:none}.empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:5px}
     .legend{max-width:1600px;margin:10px auto 0;color:#78869c;font-size:12px;display:flex;gap:18px;flex-wrap:wrap}.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:7px}
+    @media(max-width:1050px){.editor-layout{grid-template-columns:minmax(0,1fr) 330px}}
+    @media(max-width:760px){.editor-layout{grid-template-columns:1fr}.inspector{position:relative;top:auto;max-height:none;min-height:0}.board-wrap{height:65vh;min-height:520px}}
     @media(max-width:650px){.topbar{padding:0 12px}.crumb,.status{display:none}.workspace{padding:14px 10px}.intro{align-items:flex-start;flex-direction:column}.hint{text-align:left}}
   </style>
 </head>
@@ -32,11 +51,16 @@
       <div><h1>Story map</h1><p>Every box is an event. Every outcome is a path to another event.</p></div>
       <div class="hint">Drag a box by its header · Add as many outcomes as you need · Connect outcomes using the destination menu</div>
     </section>
-    <div class="board-wrap" id="boardWrap">
-      <div id="board">
-        <svg class="wires" id="wires" aria-hidden="true"></svg>
-        <div class="empty" id="emptyState"><strong>Your story starts here.</strong>Add an event, then give it choices that lead to other events.</div>
+    <div class="editor-layout">
+      <div class="board-wrap" id="boardWrap">
+        <div id="board">
+          <svg class="wires" id="wires" aria-hidden="true"></svg>
+          <div class="empty" id="emptyState"><strong>Your story starts here.</strong>Add an event, then give it choices that lead to other events.</div>
+        </div>
       </div>
+      <aside class="inspector" id="inspector" aria-live="polite">
+        <div class="inspector-empty"><div><strong>Select an event</strong>Choose a title-only node on the map to view and edit its details here.</div></div>
+      </aside>
     </div>
     <div class="legend"><span>Green dot = connected outcome</span><span>Arrows show where each choice leads</span><span>Changes are saved in this browser</span></div>
   </main>
@@ -47,6 +71,7 @@
   const wires = document.getElementById("wires");
   const saveStatus = document.getElementById("saveStatus");
   const emptyState = document.getElementById("emptyState");
+  const inspector = document.getElementById("inspector");
   let selected = null;
   let drag = null;
   let map = load();
@@ -74,6 +99,19 @@
       board.appendChild(el);
     });
     drawLinks();
+    renderInspector();
+  }
+  function renderInspector(){
+    const node = nodeById(selected);
+    if(!node){
+      inspector.innerHTML='<div class="inspector-empty"><div><strong>Select an event</strong>Choose a title-only node on the map to view and edit its details here.</div></div>';
+      return;
+    }
+    const source=board.querySelector('[data-node="'+node.id+'"]');
+    const body=source&&source.querySelector('.node-body');
+    if(!body)return;
+    const index=map.findIndex(n=>n.id===node.id)+1;
+    inspector.innerHTML='<h2>Event details</h2><p class="subtle">Event '+String(index).padStart(2,'0')+' · Edit the selected node</p><article class="node inspector-node" data-node="'+escapeHtml(node.id)+'">'+body.outerHTML+'</article>';
   }
   function drawLinks(){
     wires.innerHTML='<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#8e9bb5"/></marker></defs>';
@@ -83,7 +121,7 @@
         if(!outcome.target)return;
         const target=board.querySelector('[data-node="'+outcome.target+'"]');if(!target)return;
         const row=source.querySelector('[data-outcome="'+outcome.id+'"]');if(!row)return;
-        const sx=source.offsetLeft+source.offsetWidth, sy=source.offsetTop+row.offsetTop+row.offsetHeight/2;
+        const sx=source.offsetLeft+source.offsetWidth, sy=source.offsetTop+source.offsetHeight/2;
         const tx=target.offsetLeft, ty=target.offsetTop+Math.min(62,target.offsetHeight/2);
         const bend=Math.max(55,Math.abs(tx-sx)*.45), d='M '+sx+' '+sy+' C '+(sx+bend)+' '+sy+', '+(tx-bend)+' '+ty+', '+tx+' '+ty;
         const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d",d);path.setAttribute("class","wire");path.setAttribute("marker-end","url(#arrow)");wires.appendChild(path);
@@ -96,14 +134,14 @@
     map.push(node);selected=node.id;save();render();boardWrapScroll(node);
   }
   function boardWrapScroll(node){const wrap=document.getElementById("boardWrap");wrap.scrollTo({left:Math.max(0,node.x-80),top:Math.max(0,node.y-80),behavior:"smooth"});}
-  board.addEventListener("input",event=>{
+  document.addEventListener("input",event=>{
     const el=event.target.closest(".node");if(!el)return;const node=nodeById(el.dataset.node);if(!node)return;
-    const field=event.target.dataset.field;if(field){node[field]=event.target.value;if(field==="title"){el.querySelector(".node-title").textContent=node.title;refreshTargetMenus();}save();drawLinks();return;}
+    const field=event.target.dataset.field;if(field){node[field]=event.target.value;if(field==="title"){const title=el.querySelector(".node-title");if(title)title.textContent=node.title;refreshTargetMenus();}save();drawLinks();return;}
     const variableEl=event.target.closest("[data-variable]");if(variableEl){const variable=node.variables.find(v=>v.id===variableEl.dataset.variable);if(variable){const field=event.target.dataset.variableField;if(field)variable[field]=event.target.value;save();}return;}
     const effectEl=event.target.closest("[data-effect]");if(effectEl){const outcomeEl=effectEl.closest("[data-outcome]");const outcome=node.outcomes.find(o=>o.id===outcomeEl.dataset.outcome);const change=outcome&&outcome.changes.find(c=>c.id===effectEl.dataset.effect);if(change){const field=event.target.dataset.effectField;if(field)change[field]=event.target.value;save();}return;}
     const outcomeEl=event.target.closest("[data-outcome]");if(outcomeEl){const outcome=node.outcomes.find(o=>o.id===outcomeEl.dataset.outcome);if(outcome&&event.target.dataset.outcomeField==="text"){outcome.text=event.target.value;save();}}
   });
-  board.addEventListener("change",event=>{
+  document.addEventListener("change",event=>{
     const el=event.target.closest(".node");if(!el)return;const node=nodeById(el.dataset.node);const row=event.target.closest("[data-outcome]");if(!node||!row)return;
     const effectEl=event.target.closest("[data-effect]");
     if(effectEl&&event.target.dataset.effectField==="operation"){const outcome=node.outcomes.find(o=>o.id===row.dataset.outcome);const change=outcome&&outcome.changes.find(c=>c.id===effectEl.dataset.effect);if(change){change.operation=event.target.value;save();}return;}
@@ -113,7 +151,7 @@
   function refreshTargetMenus(){
     board.querySelectorAll(".node").forEach(el=>{const node=nodeById(el.dataset.node);el.querySelectorAll("[data-outcome]").forEach(row=>{const outcome=node.outcomes.find(o=>o.id===row.dataset.outcome);const select=row.querySelector("select");const old=select.value;select.innerHTML='<option value="">— Not connected —</option>'+map.filter(n=>n.id!==node.id).map(n=>'<option value="'+escapeHtml(n.id)+'">'+escapeHtml(n.title||"Untitled event")+'</option>').join("");select.value=old;});});
   }
-  board.addEventListener("click",event=>{
+  document.addEventListener("click",event=>{
     const el=event.target.closest(".node");if(!el)return;const node=nodeById(el.dataset.node);if(!node)return;selected=node.id;
     if(event.target.closest("input,textarea,select"))return;
     if(event.target.closest("[data-add-variable]")){node.variables.push({id:uid(),key:"new_variable",value:""});save();render();return;}
