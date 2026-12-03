@@ -44,6 +44,7 @@
     <a class="brand" href="../index.html" aria-label="Back to projects">vibe code <span>repo</span></a>
     <span class="crumb">/ CYOA event map</span><span class="spacer"></span><span class="status" id="saveStatus">Saved locally</span>
     <button class="btn" id="resetBtn" type="button">Clear map</button>
+    <button class="btn" id="expandBtn" type="button">＋ Expand map</button>
     <button class="btn primary" id="addBtn" type="button">＋ Add event</button>
   </header>
   <main class="workspace">
@@ -67,6 +68,7 @@
 <script>
 (() => {
   const STORAGE_KEY = "cyoa-event-map-v1";
+  const CANVAS_KEY = "cyoa-event-map-canvas-v1";
   const board = document.getElementById("board");
   const wires = document.getElementById("wires");
   const saveStatus = document.getElementById("saveStatus");
@@ -76,6 +78,26 @@
   let drag = null;
   let map = load();
   let saveTimer;
+  let canvasSize = loadCanvasSize();
+  board.style.width=canvasSize.width+"px";
+  board.style.height=canvasSize.height+"px";
+  function loadCanvasSize(){
+    try{const value=JSON.parse(localStorage.getItem(CANVAS_KEY));if(value&&Number.isFinite(value.width)&&Number.isFinite(value.height))return {width:Math.max(2800,value.width),height:Math.max(1900,value.height)};}catch(e){}
+    return {width:2800,height:1900};
+  }
+  function saveCanvasSize(){try{localStorage.setItem(CANVAS_KEY,JSON.stringify(canvasSize));}catch(e){}}
+  function expandMap(width=1400,height=1000){
+    canvasSize.width+=width;canvasSize.height+=height;
+    board.style.width=canvasSize.width+"px";board.style.height=canvasSize.height+"px";
+    saveCanvasSize();drawLinks();
+    saveStatus.textContent="Map expanded";
+  }
+  function ensureCanvasFits(node){
+    let changed=false;
+    while(node.x+320>canvasSize.width){canvasSize.width+=1400;changed=true;}
+    while(node.y+180>canvasSize.height){canvasSize.height+=1000;changed=true;}
+    if(changed){board.style.width=canvasSize.width+"px";board.style.height=canvasSize.height+"px";saveCanvasSize();}
+  }
 
   function uid(){ return "e" + Math.random().toString(36).slice(2,9); }
   function starter(){ return [{id:uid(),title:"Opening scene",description:"Describe what happens in this event.",x:100,y:100,outcomes:[{id:uid(),text:"Make a choice",target:"",changes:[]}],variables:[{id:uid(),key:"health",value:"100"},{id:uid(),key:"trust",value:"0"},{id:uid(),key:"inventory",value:"none"}]}]; }
@@ -98,6 +120,7 @@
         '<button class="add-outcome" type="button" data-add-outcome>＋ Add outcome</button><div class="node-foot"><span class="incoming">'+incomingCount(node.id)+' incoming link'+(incomingCount(node.id)===1?"":"s")+'</span><button class="delete-node" type="button" data-delete>Delete event</button></div></div>';
       board.appendChild(el);
     });
+    map.forEach(ensureCanvasFits);
     drawLinks();
     renderInspector();
   }
@@ -109,7 +132,7 @@
     }
     const source=board.querySelector('[data-node="'+node.id+'"]');
     const body=source&&source.querySelector('.node-body');
-    if(!body)return;
+    if(!body){inspector.innerHTML='<div class="inspector-empty"><div><strong>Event details unavailable</strong>Select the event again to reload its details.</div></div>';return;}
     const index=map.findIndex(n=>n.id===node.id)+1;
     inspector.innerHTML='<h2>Event details</h2><p class="subtle">Event '+String(index).padStart(2,'0')+' · Edit the selected node</p><article class="node inspector-node" data-node="'+escapeHtml(node.id)+'">'+body.outerHTML+'</article>';
   }
@@ -152,7 +175,9 @@
     board.querySelectorAll(".node").forEach(el=>{const node=nodeById(el.dataset.node);el.querySelectorAll("[data-outcome]").forEach(row=>{const outcome=node.outcomes.find(o=>o.id===row.dataset.outcome);const select=row.querySelector("select");const old=select.value;select.innerHTML='<option value="">— Not connected —</option>'+map.filter(n=>n.id!==node.id).map(n=>'<option value="'+escapeHtml(n.id)+'">'+escapeHtml(n.title||"Untitled event")+'</option>').join("");select.value=old;});});
   }
   document.addEventListener("click",event=>{
-    const el=event.target.closest(".node");if(!el)return;const node=nodeById(el.dataset.node);if(!node)return;selected=node.id;
+    const el=event.target.closest(".node[data-node]");if(!el)return;const node=nodeById(el.dataset.node);if(!node)return;
+    if(el.closest("#board")){selected=node.id;board.querySelectorAll(".node").forEach(card=>card.classList.toggle("selected",card.dataset.node===selected));renderInspector();}
+    else if(!el.closest("#inspector"))return;
     if(event.target.closest("input,textarea,select"))return;
     if(event.target.closest("[data-add-variable]")){node.variables.push({id:uid(),key:"new_variable",value:""});save();render();return;}
     if(event.target.closest("[data-remove-variable]")){const row=event.target.closest("[data-variable]");node.variables=node.variables.filter(v=>v.id!==row.dataset.variable);save();render();return;}
@@ -167,11 +192,12 @@
     const handle=event.target.closest("[data-drag-handle]");if(!handle||event.button!==0)return;const el=handle.closest(".node");const node=nodeById(el.dataset.node);selected=node.id;drag={id:node.id,startX:event.clientX,startY:event.clientY,nodeX:node.x,nodeY:node.y};handle.setPointerCapture(event.pointerId);event.preventDefault();board.querySelectorAll(".node").forEach(card=>card.classList.toggle("selected",card.dataset.node===selected));
   });
   board.addEventListener("pointermove",event=>{
-    if(!drag)return;const node=nodeById(drag.id);if(!node)return;node.x=Math.max(0,drag.nodeX+event.clientX-drag.startX);node.y=Math.max(0,drag.nodeY+event.clientY-drag.startY);const el=board.querySelector('[data-node="'+node.id+'"]');if(el){el.style.left=node.x+"px";el.style.top=node.y+"px";}drawLinks();
+    if(!drag)return;const node=nodeById(drag.id);if(!node)return;node.x=Math.max(0,drag.nodeX+event.clientX-drag.startX);node.y=Math.max(0,drag.nodeY+event.clientY-drag.startY);ensureCanvasFits(node);const el=board.querySelector('[data-node="'+node.id+'"]');if(el){el.style.left=node.x+"px";el.style.top=node.y+"px";}drawLinks();
   });
   board.addEventListener("pointerup",()=>{if(drag){drag=null;save();}});
   board.addEventListener("pointercancel",()=>{if(drag){drag=null;save();}});
   document.getElementById("addBtn").addEventListener("click",addNode);
+  document.getElementById("expandBtn").addEventListener("click",()=>expandMap());
   document.getElementById("resetBtn").addEventListener("click",()=>{if(!confirm("Clear this story map and start over?"))return;map=[];selected=null;save();render();});
   window.addEventListener("resize",drawLinks);
   render();
