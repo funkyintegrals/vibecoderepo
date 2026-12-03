@@ -121,7 +121,7 @@
         if(!outcome.target)return;
         const target=board.querySelector('[data-node="'+outcome.target+'"]');if(!target)return;
         const row=source.querySelector('[data-outcome="'+outcome.id+'"]');if(!row)return;
-        const sx=source.offsetLeft+source.offsetWidth, sy=source.offsetTop+row.offsetTop+row.offsetHeight/2;
+        const sx=source.offsetLeft+source.offsetWidth, sy=source.offsetTop+source.offsetHeight/2;
         const tx=target.offsetLeft, ty=target.offsetTop+Math.min(62,target.offsetHeight/2);
         const bend=Math.max(55,Math.abs(tx-sx)*.45), d='M '+sx+' '+sy+' C '+(sx+bend)+' '+sy+', '+(tx-bend)+' '+ty+', '+tx+' '+ty;
         const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d",d);path.setAttribute("class","wire");path.setAttribute("marker-end","url(#arrow)");wires.appendChild(path);
@@ -136,7 +136,7 @@
   function boardWrapScroll(node){const wrap=document.getElementById("boardWrap");wrap.scrollTo({left:Math.max(0,node.x-80),top:Math.max(0,node.y-80),behavior:"smooth"});}
   document.addEventListener("input",event=>{
     const el=event.target.closest(".node");if(!el)return;const node=nodeById(el.dataset.node);if(!node)return;
-    const field=event.target.dataset.field;if(field){node[field]=event.target.value;if(field==="title"){el.querySelector(".node-title").textContent=node.title;refreshTargetMenus();}save();drawLinks();return;}
+    const field=event.target.dataset.field;if(field){node[field]=event.target.value;if(field==="title"){const title=el.querySelector(".node-title");if(title)title.textContent=node.title;refreshTargetMenus();}save();drawLinks();return;}
     const variableEl=event.target.closest("[data-variable]");if(variableEl){const variable=node.variables.find(v=>v.id===variableEl.dataset.variable);if(variable){const field=event.target.dataset.variableField;if(field)variable[field]=event.target.value;save();}return;}
     const effectEl=event.target.closest("[data-effect]");if(effectEl){const outcomeEl=effectEl.closest("[data-outcome]");const outcome=node.outcomes.find(o=>o.id===outcomeEl.dataset.outcome);const change=outcome&&outcome.changes.find(c=>c.id===effectEl.dataset.effect);if(change){const field=event.target.dataset.effectField;if(field)change[field]=event.target.value;save();}return;}
     const outcomeEl=event.target.closest("[data-outcome]");if(outcomeEl){const outcome=node.outcomes.find(o=>o.id===outcomeEl.dataset.outcome);if(outcome&&event.target.dataset.outcomeField==="text"){outcome.text=event.target.value;save();}}
