@@ -19,7 +19,7 @@ header{display:flex;justify-content:space-between;align-items:center}
 .kicker{font-size:9px;letter-spacing:.25em;font-weight:800;color:#89a7e8}
 h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.065em;line-height:1;margin:7px 0 0}
 .intro p{max-width:360px;text-align:right;color:var(--muted);font-size:12px;line-height:1.6;margin:0}
-.toolbar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:12px 15px;border:1px solid #26334b;border-radius:13px;background:linear-gradient(120deg,rgba(20,30,51,.96),rgba(12,18,31,.96))}
+.importer{display:grid;grid-template-columns:minmax(180px,1fr) auto auto;gap:8px;align-items:center;padding:11px 13px;border:1px solid #26334b;border-radius:13px;background:rgba(13,20,34,.92)}.importer input{min-width:0;width:100%;border:1px solid #344563;border-radius:8px;background:#0b1220;color:var(--text);padding:10px 12px;font-size:11px}.yt-wrap{display:none;grid-template-columns:minmax(0,1.3fr) minmax(210px,.7fr);gap:12px;min-height:180px;max-height:250px}.yt-wrap.visible{display:grid}.yt-frame{width:100%;height:100%;min-height:180px;border:1px solid #26344c;border-radius:12px;background:#05080f}.tap-panel{display:flex;flex-direction:column;justify-content:center;gap:9px;padding:14px;border:1px solid #26344c;border-radius:12px;background:rgba(15,24,42,.86)}.tap-panel strong{font-size:12px}.tap-panel p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}.tap-actions{display:flex;gap:7px;flex-wrap:wrap}.tap-count{font-size:11px;color:#a9c5ff}.toolbar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:12px 15px;border:1px solid #26334b;border-radius:13px;background:linear-gradient(120deg,rgba(20,30,51,.96),rgba(12,18,31,.96))}
 .control{display:flex;align-items:center;gap:9px}.control label{font-size:9px;letter-spacing:.14em;font-weight:800;color:var(--muted)}
 input[type=range]{width:clamp(95px,12vw,155px);accent-color:#83a8ff}
 .value{font-size:15px;font-weight:850;font-variant-numeric:tabular-nums;min-width:34px}
@@ -38,7 +38,7 @@ canvas{display:block;width:100%;height:100%}
 .toast{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);font-size:clamp(19px,3vw,30px);font-weight:950;letter-spacing:.13em;color:#dce9ff;text-shadow:0 0 28px #5e91ff;opacity:0;pointer-events:none}
 .toast.show{animation:pop .5s ease-out}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%) scale(1)}}
-@media(max-width:720px){.app{padding:13px 10px 10px;gap:10px}.intro p{display:none}.toolbar{gap:12px;padding:10px}.actions{margin-left:0}.stats{margin-left:auto;gap:12px}.field-tip{display:none}.keys{gap:5px}.key{height:34px}}
+@media(max-width:720px){.app{padding:13px 10px 10px;gap:10px}.importer{grid-template-columns:1fr 1fr}.importer input{grid-column:1/-1}.yt-wrap{grid-template-columns:1fr;max-height:none}.yt-frame{height:190px}.intro p{display:none}.toolbar{gap:12px;padding:10px}.actions{margin-left:0}.stats{margin-left:auto;gap:12px}.field-tip{display:none}.keys{gap:5px}.key{height:34px}}
 @media(max-height:650px){.app{padding-top:10px;gap:8px}.intro h1{font-size:29px}.toolbar{padding:8px 11px}.playfield{min-height:190px}.key{height:31px}}
 </style>
 </head>
@@ -46,7 +46,7 @@ canvas{display:block;width:100%;height:100%}
 <div class="app">
 <header><div class="brand">VIBE<b>/</b>ARCADE</div><a class="back" href="../">← ALL PROJECTS</a></header>
 <section class="intro"><div><div class="kicker">6-KEY RHYTHM / STAIR PATTERNS</div><h1>DOWNBEAT<span style="color:#789dff">.</span></h1></div><p>Six lanes. One key per lane. Follow the stair patterns and strike each note as it reaches the judgment line.</p></section>
-<section class="toolbar" aria-label="Game controls">
+<section class="importer" aria-label="YouTube chart recorder"><input id="youtubeUrl" type="url" placeholder="Paste a YouTube link to practice / chart…"><button class="primary" id="loadYoutube">LOAD VIDEO</button><button id="exportChart" disabled>EXPORT CHART</button></section><section class="yt-wrap" id="ytWrap"><div id="ytPlayer" class="yt-frame"></div><div class="tap-panel"><strong>RECORD YOUR RHYTHM CHART</strong><p>Play the video, then tap the six lane keys (D F G H J K) or use the buttons below. Each hit is saved at the current video timestamp.</p><div class="tap-count" id="tapCount">0 taps recorded</div><div class="tap-actions" id="tapKeys"></div><div class="tap-actions"><button class="primary" id="recordTaps">START RECORDING</button><button id="stopTaps" disabled>STOP</button></div><p id="recordStatus">Chart data stays in this browser until you export it.</p></div></section><section class="toolbar" aria-label="Game controls">
 <div class="control"><label for="tempo">TEMPO</label><input id="tempo" type="range" min="60" max="220" value="120"><strong class="value" id="bpm">120</strong><span style="font-size:9px;color:var(--muted)">BPM</span></div>
 <div class="control"><label for="speed">SCROLL</label><input id="speed" type="range" min="250" max="800" step="10" value="470"><strong class="value" id="speedVal">470</strong><span style="font-size:9px;color:var(--muted)">PX/S</span></div>
 <div class="actions"><button class="primary" id="start">START</button><button id="reset">RESTART</button></div>
@@ -60,7 +60,7 @@ canvas{display:block;width:100%;height:100%}
 (()=>{
 const bindings=['d','f','g','h','j','k'],$=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d'),field=$('field'),keyRow=$('keys');
-let W=0,H=0,dpr=1,top=0,hitY=0,laneW=0,notes=[],bursts=[],running=false,score=0,combo=0,miss=0,hits=0,total=0,last=0,chartClock=-2.5,nextPattern=0,raf=0,toastTimer=0;
+let W=0,H=0,dpr=1,top=0,hitY=0,laneW=0,notes=[],bursts=[],running=false,score=0,combo=0,miss=0,hits=0,total=0,last=0,chartClock=-2.5,nextPattern=0,raf=0,toastTimer=0;let ytPlayer=null,ytReady=false,ytVideoId="",recording=false,recordedTaps=[],recordStart=0;
 const keyEls=[];
 bindings.forEach((key,i)=>{const el=document.createElement('div');el.className='key';el.textContent=key.toUpperCase();keyRow.append(el);keyEls.push(el)});
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -87,8 +87,22 @@ function toast(text){const el=$('toast');el.textContent=text;el.classList.remove
 function update(t){if(!running)return;const dt=Math.min((t-last)/1000,.04);last=t;chartClock+=dt;schedule();const speed=+$('speed').value,windowSec=.17;for(const b of bursts)b.age+=dt;bursts=bursts.filter(b=>b.age<.38);
 notes=notes.filter(n=>{if(chartClock>n.time+windowSec){miss++;total++;combo=0;return false}return true});updateStats();draw();raf=requestAnimationFrame(update)}
 function hit(lane){if(!running)return;const speed=+$('speed').value,windowSec=.17;const candidates=notes.filter(n=>n.lane===lane&&Math.abs(noteY(n)-hitY)<=speed*windowSec).sort((a,b)=>Math.abs(noteY(a)-hitY)-Math.abs(noteY(b)-hitY));if(!candidates.length){combo=0;updateStats();return}const n=candidates[0],y=noteY(n);notes.splice(notes.indexOf(n),1);bursts.push({x:laneLeft()+lane*laneW+laneW/2,y:hitY,age:0});const delta=Math.abs(y-hitY)/speed;const grade=delta<.065?'PERFECT':delta<.12?'GREAT':'GOOD';const points=grade==='PERFECT'?300:grade==='GREAT'?200:100;score+=points+Math.min(combo,50)*5;combo++;hits++;total++;updateStats();toast(grade+'  +'+points);keyEls[lane].classList.add('active');setTimeout(()=>keyEls[lane].classList.remove('active'),100);draw()}
-function keydown(e){const key=e.key.toLowerCase(),lane=bindings.indexOf(key);if(lane!==-1){e.preventDefault();if(!e.repeat)hit(lane)}else if(e.code==='Space'){e.preventDefault();toggle()}}
+function keydown(e){const key=e.key.toLowerCase(),lane=bindings.indexOf(key);if(lane!==-1){e.preventDefault();if(!e.repeat){if(recording)recordTap(lane);else hit(lane)}}else if(e.code==='Space'){e.preventDefault();toggle()}}
 function toggle(){running=!running;if(running){$('start').textContent='PAUSE';last=performance.now();raf=requestAnimationFrame(update)}else{$('start').textContent='RESUME';cancelAnimationFrame(raf)}draw()}
+
+function parseYoutubeId(value){try{const u=new URL(value);if(u.hostname.includes('youtu.be'))return u.pathname.split('/').filter(Boolean)[0]||'';if(u.hostname.includes('youtube.com')){if(u.pathname==='/watch')return u.searchParams.get('v')||'';const m=u.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/);return m?m[1]:''}}catch(e){}return ''}
+function loadYoutube(){const id=parseYoutubeId($('youtubeUrl').value.trim());if(!id){$('recordStatus').textContent='That link does not look like a supported YouTube URL.';return}ytVideoId=id;$('ytWrap').classList.add('visible');$('ytPlayer').innerHTML='<iframe title="YouTube practice video" width="100%" height="100%" style="border:0;border-radius:12px" src="https://www.youtube.com/embed/'+encodeURIComponent(id)+'?enablejsapi=1&rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';$('recordStatus').textContent='Video loaded. Start playback, then start recording.';if(window.YT&&window.YT.Player)makeYTPlayer()}
+function makeYTPlayer(){if(!ytVideoId||!window.YT||!window.YT.Player)return;const frame=$('ytPlayer').querySelector('iframe');if(!frame)return;try{ytPlayer=new YT.Player(frame,{events:{onReady:()=>{ytReady=true}}})}catch(e){}}
+function videoTime(){if(ytPlayer&&ytReady){try{return ytPlayer.getCurrentTime()}catch(e){}}return Math.max(0,(performance.now()-recordStart)/1000)}
+function recordTap(lane){if(!recording)return;recordedTaps.push({time:Number(videoTime().toFixed(3)),lane,key:bindings[lane]});$('tapCount').textContent=recordedTaps.length+' taps recorded';$('exportChart').disabled=false}
+function startRecording(){if(!ytVideoId){$('recordStatus').textContent='Load a YouTube video first.';return}recordedTaps=[];recordStart=performance.now();recording=true;$('recordTaps').disabled=true;$('stopTaps').disabled=false;$('tapCount').textContent='0 taps recorded';$('recordStatus').textContent='Recording… tap D F G H J K in time with the video.';$('exportChart').disabled=true}
+function stopRecording(){recording=false;$('recordTaps').disabled=false;$('stopTaps').disabled=true;$('recordStatus').textContent='Recording stopped. '+recordedTaps.length+' taps ready to export.';$('exportChart').disabled=recordedTaps.length===0}
+function exportChart(){if(!recordedTaps.length)return;const chart={format:'DOWNBEAT_CHART',version:1,source:{provider:'YouTube',videoId:ytVideoId,url:'https://www.youtube.com/watch?v='+ytVideoId},createdAt:new Date().toISOString(),lanes:bindings,notes:recordedTaps};const blob=new Blob([JSON.stringify(chart,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='downbeat-'+ytVideoId+'-chart.json';a.click();URL.revokeObjectURL(url)}
+bindings.forEach((key,lane)=>{const b=document.createElement('button');b.textContent=key.toUpperCase();b.addEventListener('click',()=>recordTap(lane));$('tapKeys').append(b)});
+$('loadYoutube').addEventListener('click',loadYoutube);$('recordTaps').addEventListener('click',startRecording);$('stopTaps').addEventListener('click',stopRecording);$('exportChart').addEventListener('click',exportChart);
+window.onYouTubeIframeAPIReady=()=>{if(ytVideoId)makeYTPlayer()};
+const ytApi=document.createElement('script');ytApi.src='https://www.youtube.com/iframe_api';document.head.appendChild(ytApi);
+
 $('start').addEventListener('click',toggle);
 $('reset').addEventListener('click',()=>{running=false;cancelAnimationFrame(raf);notes=[];bursts=[];score=combo=miss=hits=total=0;chartClock=-2.5;nextPattern=0;$('start').textContent='START';updateStats();draw()});
 $('tempo').addEventListener('input',e=>$('bpm').textContent=e.target.value);
