@@ -60,7 +60,7 @@ canvas{display:block;width:100%;height:100%}
 (()=>{
 const bindings=['d','f','g','h','j','k'],$=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d'),field=$('field'),keyRow=$('keys');
-let W=0,H=0,dpr=1,top=0,hitY=0,laneW=0,notes=[],bursts=[],running=false,score=0,combo=0,miss=0,hits=0,total=0,last=0,chartClock=0,nextPattern=0,raf=0,toastTimer=0;
+let W=0,H=0,dpr=1,top=0,hitY=0,laneW=0,notes=[],bursts=[],running=false,score=0,combo=0,miss=0,hits=0,total=0,last=0,chartClock=-2.5,nextPattern=0,raf=0,toastTimer=0;
 const keyEls=[];
 bindings.forEach((key,i)=>{const el=document.createElement('div');el.className='key';el.textContent=key.toUpperCase();keyRow.append(el);keyEls.push(el)});
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -85,12 +85,12 @@ if(!running&&notes.length===0){ctx.fillStyle='rgba(201,218,250,.68)';ctx.textAli
 function updateStats(){$('score').textContent=String(score).padStart(6,'0');$('combo').textContent=combo;$('miss').textContent=miss;$('accuracy').textContent=(total?Math.round(hits/total*100):100)+'%'}
 function toast(text){const el=$('toast');el.textContent=text;el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
 function update(t){if(!running)return;const dt=Math.min((t-last)/1000,.04);last=t;chartClock+=dt;schedule();const speed=+$('speed').value,windowSec=.17;for(const b of bursts)b.age+=dt;bursts=bursts.filter(b=>b.age<.38);
-notes=notes.filter(n=>{if(chartClock>n.time+((hitY+speed*windowSec)/speed)){miss++;total++;combo=0;return false}return true});updateStats();draw();raf=requestAnimationFrame(update)}
+notes=notes.filter(n=>{if(chartClock>n.time+windowSec){miss++;total++;combo=0;return false}return true});updateStats();draw();raf=requestAnimationFrame(update)}
 function hit(lane){if(!running)return;const speed=+$('speed').value,windowSec=.17;const candidates=notes.filter(n=>n.lane===lane&&Math.abs(noteY(n)-hitY)<=speed*windowSec).sort((a,b)=>Math.abs(noteY(a)-hitY)-Math.abs(noteY(b)-hitY));if(!candidates.length){combo=0;updateStats();return}const n=candidates[0],y=noteY(n);notes.splice(notes.indexOf(n),1);bursts.push({x:laneLeft()+lane*laneW+laneW/2,y:hitY,age:0});const delta=Math.abs(y-hitY)/speed;const grade=delta<.065?'PERFECT':delta<.12?'GREAT':'GOOD';const points=grade==='PERFECT'?300:grade==='GREAT'?200:100;score+=points+Math.min(combo,50)*5;combo++;hits++;total++;updateStats();toast(grade+'  +'+points);keyEls[lane].classList.add('active');setTimeout(()=>keyEls[lane].classList.remove('active'),100);draw()}
 function keydown(e){const key=e.key.toLowerCase(),lane=bindings.indexOf(key);if(lane!==-1){e.preventDefault();if(!e.repeat)hit(lane)}else if(e.code==='Space'){e.preventDefault();toggle()}}
 function toggle(){running=!running;if(running){$('start').textContent='PAUSE';last=performance.now();raf=requestAnimationFrame(update)}else{$('start').textContent='RESUME';cancelAnimationFrame(raf)}draw()}
 $('start').addEventListener('click',toggle);
-$('reset').addEventListener('click',()=>{running=false;cancelAnimationFrame(raf);notes=[];bursts=[];score=combo=miss=hits=total=0;chartClock=0;nextPattern=0;$('start').textContent='START';updateStats();draw()});
+$('reset').addEventListener('click',()=>{running=false;cancelAnimationFrame(raf);notes=[];bursts=[];score=combo=miss=hits=total=0;chartClock=-2.5;nextPattern=0;$('start').textContent='START';updateStats();draw()});
 $('tempo').addEventListener('input',e=>$('bpm').textContent=e.target.value);
 $('speed').addEventListener('input',e=>$('speedVal').textContent=e.target.value);
 window.addEventListener('keydown',keydown);window.addEventListener('resize',resize);
