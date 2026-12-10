@@ -30,8 +30,8 @@ canvas{display:block;width:100%;height:100%}.stage-tag{position:absolute;top:18p
 <div class="actions"><button class="primary" id="start">START GAME</button><button id="reset">RESET</button></div>
 <div class="stats"><div class="stat"><span class="stat-label">SCORE</span><strong id="score">0000</strong></div><div class="stat"><span class="stat-label">STREAK</span><strong id="streak">0</strong></div><div class="stat"><span class="stat-label">MISSED</span><strong id="missed">0</strong></div></div>
 </section>
-<main class="stage" id="stage"><div class="stage-tag">SIGNAL FIELD / 20 LANES</div><div class="stage-hint">PRESS A · S · D · F · G · H · J · K · L · ;</div><canvas id="game"></canvas><div class="toast" id="toast">NICE HIT</div></main>
-<div class="bottom"><div class="keymap" id="keymap" aria-label="Key assignments"></div><div class="legend">Each key covers 2 neighboring lanes · Catch near the baseline</div></div>
+<main class="stage" id="stage"><div class="stage-tag">SIGNAL FIELD / 20 LANES</div><div class="stage-hint">PRESS THE KEY WHOSE ZONE COVERS THE FALLING LINE</div><canvas id="game"></canvas><div class="toast" id="toast">NICE HIT</div></main>
+<div class="bottom"><div class="keymap" id="keymap" aria-label="Key assignments"></div><div class="legend">Each key covers about 5 lanes · Overlapping catch zones</div></div>
 <footer class="footer">DOWNBEAT / FIND THE POCKET</footer>
 </div>
 <script>
@@ -43,15 +43,16 @@ let width=0,height=0,dpr=1,ground=0,lanes=[],notes=[],running=false,score=0,stre
 const keymap=$('keymap');
 keys.forEach((key,i)=>{const el=document.createElement('span');el.className='key';el.textContent=key===';'?';':key;el.title='Lanes '+(i*2+1)+'–'+(i*2+2);keymap.append(el)});
 function resize(){const r=stage.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);width=r.width;height=r.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ground=height*.70;const pad=Math.max(22,width*.035);lanes=Array.from({length:laneCount},(_,i)=>pad+(width-pad*2)*(i/(laneCount-1)));draw()}
-function laneKey(index){return keys[Math.min(9,Math.floor(index/2))]}
-function spawn(){const lane=Math.floor(Math.random()*laneCount);notes.push({lane,key:laneKey(lane),y:-Math.random()*height*.15-20,length:75+Math.random()*125,glow:Math.random()})}
+function keyCenterLane(keyIndex){return keyIndex*(laneCount-1)/(keys.length-1)}
+function laneX(lane){const lo=Math.floor(lane),hi=Math.min(laneCount-1,Math.ceil(lane));return lanes[lo]+(lanes[hi]-lanes[lo])*(lane-lo)}
+function spawn(){const lane=Math.floor(Math.random()*laneCount);notes.push({lane,y:-Math.random()*height*.15-20,length:75+Math.random()*125,glow:Math.random()})}
 function draw(){
 ctx.clearRect(0,0,width,height);
 const pad=Math.max(22,width*.035);
 ctx.strokeStyle='rgba(77,111,174,.10)';ctx.lineWidth=1;
 for(let i=0;i<laneCount;i++){ctx.beginPath();ctx.moveTo(lanes[i],0);ctx.lineTo(lanes[i],height);ctx.stroke()}
-const zoneW=(lanes[1]-lanes[0])*2.1;
-for(let i=0;i<10;i++){const x=(lanes[i*2]+lanes[i*2+1])/2;ctx.fillStyle='rgba(35,81,161,.075)';ctx.fillRect(x-zoneW/2,ground-58,zoneW,116)}
+const zoneW=(lanes[1]-lanes[0])*5.2;
+for(let i=0;i<keys.length;i++){const x=laneX(keyCenterLane(i));ctx.fillStyle='rgba(35,81,161,.075)';ctx.fillRect(x-zoneW/2,ground-58,zoneW,116)}
 ctx.fillStyle='rgba(27,65,132,.10)';ctx.fillRect(0,ground-58,width,116);
 ctx.strokeStyle='rgba(82,135,229,.23)';ctx.setLineDash([3,7]);ctx.beginPath();ctx.moveTo(0,ground-58);ctx.lineTo(width,ground-58);ctx.moveTo(0,ground+58);ctx.lineTo(width,ground+58);ctx.stroke();ctx.setLineDash([]);
 ctx.shadowBlur=18;ctx.shadowColor='#285acb';ctx.strokeStyle='#4b78d4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,ground);ctx.lineTo(width,ground);ctx.stroke();ctx.shadowBlur=0;
@@ -65,7 +66,7 @@ const before=notes.length;notes=notes.filter(n=>{if(n.y>ground+65){missed++;stre
 if(notes.length!==before)updateStats();draw();raf=requestAnimationFrame(update)}
 function updateStats(){$('score').textContent=String(score).padStart(4,'0');$('streak').textContent=streak;$('missed').textContent=missed}
 function showToast(text){const el=$('toast');el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),430)}
-function hit(key){if(!running)return;const candidates=notes.filter(n=>n.key===key&&Math.abs(n.y-ground)<=58).sort((a,b)=>Math.abs(a.y-ground)-Math.abs(b.y-ground));if(candidates.length){const n=candidates[0];notes.splice(notes.indexOf(n),1);streak++;score+=100+Math.min(streak-1,20)*10;updateStats();showToast(streak>1?'+'+(100+Math.min(streak-1,20)*10)+'  /  '+streak+' STREAK':'NICE HIT');draw();const i=keys.indexOf(key);keymap.children[i].classList.add('active');setTimeout(()=>keymap.children[i].classList.remove('active'),110)}else{streak=0;updateStats()}}
+function hit(key){if(!running)return;const keyIndex=keys.indexOf(key),center=keyCenterLane(keyIndex);const candidates=notes.filter(n=>Math.abs(n.lane-center)<=2.6&&Math.abs(n.y-ground)<=58).sort((a,b)=>Math.abs(a.y-ground)-Math.abs(b.y-ground));if(candidates.length){const n=candidates[0];notes.splice(notes.indexOf(n),1);streak++;score+=100+Math.min(streak-1,20)*10;updateStats();showToast(streak>1?'+'+(100+Math.min(streak-1,20)*10)+'  /  '+streak+' STREAK':'NICE HIT');draw();const i=keys.indexOf(key);keymap.children[i].classList.add('active');setTimeout(()=>keymap.children[i].classList.remove('active'),110)}else{streak=0;updateStats()}}
 function onKey(e){const key=e.key.toLowerCase();if(keys.includes(key)){e.preventDefault();if(!e.repeat)hit(key)}if(e.code==='Space'){e.preventDefault();toggle()}}
 function toggle(){if(running){running=false;cancelAnimationFrame(raf);$('start').textContent='RESUME'}else{running=true;$('start').textContent='PAUSE';last=performance.now();raf=requestAnimationFrame(update)}draw()}
 $('start').addEventListener('click',toggle);
